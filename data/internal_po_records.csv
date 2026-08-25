@@ -1,0 +1,8 @@
+PONumber,VendorName,ApprovedAmount,POStatus
+PO-5001,Acme Supplies,12500,Approved
+PO-5002,Acme Supplies,8000,Approved
+PO-5003,BlueSky Traders,4200,Approved
+PO-5004,BlueSky Traders,15900,Approved
+PO-5005,Ganges Components,6700,Approved
+PO-5007,Nimbus Logistics,22000,Approved
+PO-5009,Ganges Components,5000,Approved

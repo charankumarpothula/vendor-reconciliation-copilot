@@ -1,0 +1,738 @@
+```html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Vendor Reconciliation Copilot</title>
+
+<style>
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: Arial, sans-serif;
+  background: #f1f5f9;
+  color: #1e293b;
+}
+
+header {
+  background: #0f172a;
+  color: white;
+  padding: 35px 20px;
+}
+
+header h1 {
+  max-width: 1100px;
+  margin: 0 auto 8px;
+  font-size: 30px;
+}
+
+header p {
+  max-width: 1100px;
+  margin: auto;
+  color: #cbd5e1;
+}
+
+main {
+  max-width: 1100px;
+  margin: 30px auto;
+  padding: 0 20px;
+}
+
+.card {
+  background: white;
+  padding: 25px;
+  border-radius: 12px;
+  margin-bottom: 25px;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+}
+
+.row {
+  display: flex;
+  gap: 20px;
+  flex-wrap: wrap;
+}
+
+.field {
+  flex: 1;
+  min-width: 280px;
+}
+
+label {
+  display: block;
+  margin-bottom: 8px;
+  font-weight: bold;
+  color: #475569;
+}
+
+input[type="file"] {
+  width: 100%;
+  padding: 12px;
+  border: 1px dashed #94a3b8;
+  border-radius: 8px;
+}
+
+.actions {
+  display: flex;
+  gap: 12px;
+  margin-top: 20px;
+}
+
+button {
+  padding: 12px 20px;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  font-weight: bold;
+}
+
+#reconcileBtn {
+  background: #4f46e5;
+  color: white;
+}
+
+#sampleBtn {
+  background: #e2e8f0;
+  color: #1e293b;
+}
+
+button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.muted {
+  color: #64748b;
+  font-size: 13px;
+}
+
+.loading {
+  display: none;
+  margin-top: 15px;
+  color: #4f46e5;
+  font-weight: bold;
+}
+
+.error {
+  display: none;
+  margin-top: 15px;
+  padding: 12px;
+  border-radius: 8px;
+  background: #fee2e2;
+  color: #dc2626;
+}
+
+.summary-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 15px;
+}
+
+.summary-card {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  padding: 18px;
+  border-radius: 10px;
+}
+
+.summary-card .label {
+  font-size: 13px;
+  color: #64748b;
+  margin-bottom: 8px;
+}
+
+.summary-card .value {
+  font-size: 24px;
+  font-weight: bold;
+}
+
+.status-box {
+  margin: 20px 0;
+  padding: 15px;
+  text-align: center;
+  border-radius: 8px;
+  font-weight: bold;
+}
+
+.success {
+  background: #dcfce7;
+  color: #16a34a;
+}
+
+.warning {
+  background: #fef3c7;
+  color: #d97706;
+}
+
+.summary-pills {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 20px;
+}
+
+.pill {
+  padding: 7px 14px;
+  border-radius: 20px;
+  background: #e2e8f0;
+  font-size: 13px;
+  font-weight: bold;
+}
+
+.matched {
+  background: #dcfce7;
+  color: #16a34a;
+}
+
+.mismatch {
+  background: #fef3c7;
+  color: #d97706;
+}
+
+.unmatched {
+  background: #fee2e2;
+  color: #dc2626;
+}
+
+.table-container {
+  overflow-x: auto;
+}
+
+table {
+  width: 100%;
+  min-width: 900px;
+  border-collapse: collapse;
+}
+
+th {
+  background: #f8fafc;
+  color: #64748b;
+  text-align: left;
+  padding: 12px;
+  border-bottom: 2px solid #e2e8f0;
+}
+
+td {
+  padding: 12px;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.status-matched {
+  color: #16a34a;
+  font-weight: bold;
+}
+
+.status-mismatch {
+  color: #d97706;
+  font-weight: bold;
+}
+
+.status-unmatched {
+  color: #dc2626;
+  font-weight: bold;
+}
+
+.reason {
+  color: #64748b;
+  max-width: 350px;
+}
+
+@media (max-width: 800px) {
+  .summary-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 500px) {
+  .summary-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .actions {
+    flex-direction: column;
+  }
+}
+</style>
+</head>
+
+<body>
+
+<header>
+  <h1>Vendor Reconciliation Copilot</h1>
+  <p>
+    Compare vendor invoices with internal purchase orders and identify discrepancies.
+  </p>
+</header>
+
+<main>
+
+<div class="card">
+
+  <h2>1. Provide the Two Files</h2>
+
+  <div class="row">
+
+    <div class="field">
+      <label>Vendor Invoices (CSV)</label>
+      <input type="file" id="invoices" accept=".csv">
+    </div>
+
+    <div class="field">
+      <label>Internal PO Records (CSV)</label>
+      <input type="file" id="pos" accept=".csv">
+    </div>
+
+  </div>
+
+  <div class="actions">
+
+    <button id="reconcileBtn">
+      Run Reconciliation
+    </button>
+
+    <button id="sampleBtn">
+      Use Sample Data
+    </button>
+
+  </div>
+
+  <p class="muted">
+    Upload both CSV files or use the bundled sample data.
+  </p>
+
+  <div id="loading" class="loading">
+    Reconciling transactions...
+  </div>
+
+  <div id="error" class="error"></div>
+
+</div>
+
+
+<div class="card" id="resultsCard" style="display:none;">
+
+  <h2>2. Reconciliation Results</h2>
+
+  <div class="summary-grid">
+
+    <div class="summary-card">
+      <div class="label">Total Transactions</div>
+      <div class="value" id="totalTransactions">0</div>
+    </div>
+
+    <div class="summary-card">
+      <div class="label">Matched</div>
+      <div class="value" id="matchedCount">0</div>
+    </div>
+
+    <div class="summary-card">
+      <div class="label">Mismatches</div>
+      <div class="value" id="mismatchCount">0</div>
+    </div>
+
+    <div class="summary-card">
+      <div class="label">Unmatched</div>
+      <div class="value" id="unmatchedCount">0</div>
+    </div>
+
+  </div>
+
+  <div id="reconciliationStatus" class="status-box"></div>
+
+  <div id="summaryPills" class="summary-pills"></div>
+
+  <h2>Transaction Details</h2>
+
+  <div class="table-container">
+
+    <table>
+
+      <thead>
+        <tr>
+          <th>Invoice ID</th>
+          <th>PO Number</th>
+          <th>Vendor</th>
+          <th>Invoice Amount</th>
+          <th>Approved Amount</th>
+          <th>Difference</th>
+          <th>Status</th>
+          <th>Reason</th>
+        </tr>
+      </thead>
+
+      <tbody id="resultsBody"></tbody>
+
+    </table>
+
+  </div>
+
+</div>
+
+</main>
+
+
+<script>
+
+const reconcileBtn =
+  document.getElementById("reconcileBtn");
+
+const sampleBtn =
+  document.getElementById("sampleBtn");
+
+const loading =
+  document.getElementById("loading");
+
+const errorBox =
+  document.getElementById("error");
+
+
+async function runReconcile(useSample) {
+
+  loading.style.display = "block";
+  errorBox.style.display = "none";
+
+  reconcileBtn.disabled = true;
+  sampleBtn.disabled = true;
+
+  try {
+
+    const formData = new FormData();
+
+    if (!useSample) {
+
+      const invoiceFile =
+        document.getElementById("invoices").files[0];
+
+      const poFile =
+        document.getElementById("pos").files[0];
+
+      if (!invoiceFile || !poFile) {
+        throw new Error(
+          "Please select both CSV files."
+        );
+      }
+
+      formData.append(
+        "invoices",
+        invoiceFile
+      );
+
+      formData.append(
+        "purchaseOrders",
+        poFile
+      );
+    }
+
+    const response = await fetch(
+      "/api/reconcile",
+      {
+        method: "POST",
+        body: formData
+      }
+    );
+
+    const text = await response.text();
+
+    let data;
+
+    try {
+      data = JSON.parse(text);
+    } catch {
+      console.error(
+        "Backend response:",
+        text
+      );
+
+      throw new Error(
+        "Backend did not return valid JSON. Check that server.js is running correctly."
+      );
+    }
+
+    if (!response.ok) {
+      throw new Error(
+        data.error ||
+        "Reconciliation failed."
+      );
+    }
+
+    if (data.error) {
+      throw new Error(data.error);
+    }
+
+    renderResults(
+      data.results || [],
+      data.summary || {},
+      data.totals || {},
+      data.reconciled || false
+    );
+
+  } catch (error) {
+
+    console.error(error);
+
+    errorBox.textContent =
+      error.message;
+
+    errorBox.style.display = "block";
+
+  } finally {
+
+    loading.style.display = "none";
+
+    reconcileBtn.disabled = false;
+    sampleBtn.disabled = false;
+  }
+}
+
+
+function renderResults(
+  results,
+  summary,
+  totals,
+  reconciled
+) {
+
+  document.getElementById(
+    "resultsCard"
+  ).style.display = "block";
+
+
+  const matched =
+    summary["Matched"] || 0;
+
+  const mismatch =
+    summary["Amount Mismatch"] || 0;
+
+  const noPO =
+    summary["No Matching PO"] || 0;
+
+  const notInvoiced =
+    summary["PO Not Invoiced"] || 0;
+
+
+  document.getElementById(
+    "totalTransactions"
+  ).textContent =
+    results.length;
+
+
+  document.getElementById(
+    "matchedCount"
+  ).textContent =
+    matched;
+
+
+  document.getElementById(
+    "mismatchCount"
+  ).textContent =
+    mismatch;
+
+
+  document.getElementById(
+    "unmatchedCount"
+  ).textContent =
+    noPO + notInvoiced;
+
+
+  const status =
+    document.getElementById(
+      "reconciliationStatus"
+    );
+
+
+  if (reconciled) {
+
+    status.textContent =
+      "✓ Reconciliation Successful — All Transactions Matched";
+
+    status.className =
+      "status-box success";
+
+  } else {
+
+    status.textContent =
+      "⚠ Discrepancies Found — Review Required";
+
+    status.className =
+      "status-box warning";
+  }
+
+
+  const pills =
+    document.getElementById(
+      "summaryPills"
+    );
+
+  pills.innerHTML = "";
+
+
+  Object.entries(summary).forEach(
+    ([name, count]) => {
+
+      let className = "";
+
+      if (name === "Matched") {
+        className = "matched";
+      }
+
+      if (name === "Amount Mismatch") {
+        className = "mismatch";
+      }
+
+      if (
+        name === "No Matching PO" ||
+        name === "PO Not Invoiced"
+      ) {
+        className = "unmatched";
+      }
+
+      pills.innerHTML += `
+        <span class="pill ${className}">
+          ${name}: ${count}
+        </span>
+      `;
+    }
+  );
+
+
+  const body =
+    document.getElementById(
+      "resultsBody"
+    );
+
+  body.innerHTML = "";
+
+
+  results.forEach(row => {
+
+    let statusClass =
+      "status-unmatched";
+
+    if (row.status === "Matched") {
+      statusClass =
+        "status-matched";
+    }
+
+    if (row.status === "Amount Mismatch") {
+      statusClass =
+        "status-mismatch";
+    }
+
+
+    const invoiceAmount =
+      row.invoiceAmount !== null &&
+      row.invoiceAmount !== undefined
+        ? "$" +
+          Number(
+            row.invoiceAmount
+          ).toFixed(2)
+        : "—";
+
+
+    const approvedAmount =
+      row.approvedAmount !== null &&
+      row.approvedAmount !== undefined
+        ? "$" +
+          Number(
+            row.approvedAmount
+          ).toFixed(2)
+        : "—";
+
+
+    const difference =
+      row.difference !== null &&
+      row.difference !== undefined
+        ? "$" +
+          Number(
+            row.difference
+          ).toFixed(2)
+        : "—";
+
+
+    const tr =
+      document.createElement("tr");
+
+
+    tr.innerHTML = `
+
+      <td>
+        ${escapeHtml(
+          row.invoiceId || "—"
+        )}
+      </td>
+
+      <td>
+        ${escapeHtml(
+          row.poNumber || "—"
+        )}
+      </td>
+
+      <td>
+        ${escapeHtml(
+          row.vendor || "—"
+        )}
+      </td>
+
+      <td>
+        ${invoiceAmount}
+      </td>
+
+      <td>
+        ${approvedAmount}
+      </td>
+
+      <td>
+        ${difference}
+      </td>
+
+      <td class="${statusClass}">
+        ${escapeHtml(
+          row.status || "—"
+        )}
+      </td>
+
+      <td class="reason">
+        ${escapeHtml(
+          row.detail || "—"
+        )}
+      </td>
+
+    `;
+
+    body.appendChild(tr);
+
+  });
+
+}
+
+
+function escapeHtml(value) {
+
+  return String(value)
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&#039;");
+}
+
+
+reconcileBtn.addEventListener(
+  "click",
+  () => runReconcile(false)
+);
+
+
+sampleBtn.addEventListener(
+  "click",
+  () => runReconcile(true)
+);
+
+</script>
+
+</body>
+</html>
+```
